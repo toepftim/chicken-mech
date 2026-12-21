@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+
+
+<canvas id="canvas" width="128" height="96" style="width:100%; image-rendering: pixelated; image-rendering: crisp-edges;">
+    chicken mech canvas not supported
+</canvas>
+<div id="message"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+<script>eruda.init();</script>
+
+
+<script src="javascript/level.js">
+    
+</script>
+<script src="javascript/mech.js"></script>
+<script>
+    const canvas = document.getElementById("canvas");
+    
+    const sprites = new Image();
+    const tiles = new Image();
+    
+    const level = new LevelController(canvas, tiles);
+    const mech = new MechController(canvas, sprites);
+    
+    /*
+    function walk(){
+        let sprite_i = 3+(Math.trunc(step/6)%2);
+        let x = (3*step)%(width+32) - 32;
+        ctx.drawImage(tiles, 0, 32, 32, 32, 32*Math.trunc(x/32),32, 32, 32);
+        ctx.drawImage(tiles, 0, 32, 32, 32, 32*(Math.trunc(x/32)+1),32, 32, 32);
+        ctx.drawImage(sprites, 0, 32*(sprite_i), 32, 32, x, 32, 32, 32);
+        ++step;
+    }
+    */
+    
+    
+        
+    
+    let pressed = false;
+    
+    canvas.addEventListener("touchstart", (e)=>{
+        e.preventDefault();
+        pressed = true;}
+    );
+    window.addEventListener("touchend", (e)=>{
+        e.preventDefault();
+        pressed=false;
+    })
+    
+    function tick(){
+        mech.tick(pressed);
+        level.redraw();
+        mech.draw();
+    }
+    
+    fetch("levels/sample.json")
+        .then( async response => {
+            console.log("fetching")
+            if (!response.ok){
+                console.error("level not found!");
+            }else{
+                let level_string = await response.text();
+                let level_data = await JSON.parse(level_string);
+                console.log("level name:",level_data.name);
+                level.load_level(level_data);
+                mech.set_level(level);
+                window.setInterval(tick, 30);
+            }
+        });
+        
+    //window.setInterval(tick, 100);
+    //canvas.addEventListener("click", ()=>{mech.jump();});
+    
+    sprites.src = "img/mech-sprites.png";
+    tiles.src = "img/env-tiles.png";
+</script>
+    
+</body>
+</html>
+
