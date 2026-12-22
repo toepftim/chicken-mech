@@ -5,7 +5,8 @@ class MechController{
         this.speed = 4;
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.sprites = sprites;
+        this.sprites = new Image();
+        this.sprites.src = sprites;
         this.sprite_i = 0;
         this.heading = 1;
         this.x = 0;
@@ -17,10 +18,10 @@ class MechController{
         this.t = 0;
         this.pressed_before=false;
         this.input_mappings={
-            release:["turn"],
-            press:["jump"],
-            pressed:["walk"],
-            not_pressed:[]
+            release:[],
+            press:[],
+            hold:[],
+            free:[]
         }
         this.animations={
             idle:{
@@ -36,6 +37,13 @@ class MechController{
         }
     }
     
+
+    set_controls(trigger_commands){
+        this.input_mappings = trigger_commands;
+        console.log("new controls");
+        console.dir(this.input_mappings);
+    }
+
     draw(){
         this.choose_sprite();
         this.ctx.drawImage(this.sprites,
@@ -46,11 +54,18 @@ class MechController{
     
     set_level(level){
         this.level = level;
+        this.reset();
+        //this.draw();
+    }
+
+    reset(){
         let r,c;
-        [r,c] = level.player_start();
+        [r,c] = this.level.get_start_pos();
         this.x = c*32;
         this.y = r*32;
-        //this.draw();
+        this.vx = 0;
+        this.vy = 0;
+        this.pressed_before = false;
     }
     
     shedule_background_redraws(){
@@ -83,42 +98,43 @@ class MechController{
                 this.jump();
                 break;
             default:
-                console.log("unknown step label ", label);
+                //console.log("unknown step label ", label);
         }
     }
     
     handle_input_event(event){
-        console.log(event)
+        //console.log(event)
         if (! this.input_mappings[event]){
-            console.log("unknown input event", event);
+            //console.log("unknown input event", event);
         }else{
             let step;
             for (step of this.input_mappings[event]){
-                console.log(step)
+                //console.log(step)
                 this.handle_step(step)
             }
         }
     }
     
-    handle_input(pressed){
+    handle_input(){
+        let pressed = this.level.isPressed();
         this.vx = 0;
         if (pressed){
             if (!this.pressed_before){
                 this.handle_input_event("press");
             }
-            this.handle_input_event("pressed");
+            this.handle_input_event("hold");
         }
         else if (!pressed){
             if (this.pressed_before){
                 this.handle_input_event("release");
             }
-            this.handle_input_event("not_pressed");
+            this.handle_input_event("free");
         }
         this.pressed_before = pressed;
     }
     
-    tick(pressed){
-        this.handle_input(pressed);
+    tick(){
+        this.handle_input();
         this.move();
         ++ this.t;
     }
