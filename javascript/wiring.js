@@ -177,10 +177,9 @@ class Plug{
 }
 
 class TriggerPlug extends Plug{
-    static trigger = true;
-
     constructor(context, position, label, sprites){
         super(context, position, label, sprites);
+        this.trigger = true;
         this.active = 0;
         this.system = new ConnectionTree(label, this);
         this.color = sprite_info[label].color;
@@ -212,10 +211,10 @@ class TriggerPlug extends Plug{
 }
 
 class CommandPlug extends Plug{
-    static trigger = false;
 
     constructor(context, position, label, sprites){
         super(context, position, label, sprites)
+        this.trigger = false;
         this.system = new ConnectionTree(null, this);
     }
 
