@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html>
+<head>
+    <link rel="stylesheet" href="css/style.css">
+</head>
 <body>
 
-
-
+<div style="font-family: CHNOPixel;" hidden>Pixels</div>
 <canvas id="world" width="128" height="96" style="width:100%; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none">
     chicken mech canvas not supported
 </canvas>
@@ -19,13 +21,14 @@
 <script src="javascript/level.js"></script>
 <script src="javascript/mech.js"></script>
 <script src="javascript/wiring.js"></script>
+<script src="javascript/driver_chicken.js"></script>
 <script src="javascript/game.js"></script>
 <script>
     const world = document.getElementById("world");
     const wiring = document.getElementById("wiring");
     
     let game = new GameController(world, wiring);
-    game.load_level("sample");
+    game.load_level("test1");
 
 </script>
     

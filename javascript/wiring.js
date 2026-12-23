@@ -1,52 +1,247 @@
-const trigger_colors = {
-
+const sprite_info = {
+    "push":{
+        sprite_i: 0,
+        color: "green"
+    },
+    "release":{
+        sprite_i: 1,
+        color: "red"
+    },
+    "hold":{
+        sprite_i: 2,
+        color: "chartreuse",
+    },
+    "free":{
+        sprite_i: 3,
+        color: "DeepPink",
+    },
+    null:{
+        sprite_i: 4,
+        color: "gray",
+    }
 };
 
-let plug_systems = [];
+const trigger_options = ["push", "hold", "release", "free"];
 
-class Plug{
-    constructor(context, position, label, trigger=false){
-        this.ctx = context;
-        this.pos = position;
-        this.label = label;
-        this.trigger = trigger;
-        this.system = plug_systems.length;
-        plug_systems.push({plugs:[this], trigger:trigger?label:null});
+const command_sprites = {
+    walk:0,
+    jump:1,
+    turn:2
+}
+
+const handling_radius = 5
+
+class ConnectionTree{
+    static allNodes = [];
+
+    static clearStructure(){
+        ConnectionTree.allNodes = [];
     }
 
-    draw(){
-        this.ctx.beginPath();
-        this.ctx.arc(this.pos.x, this.pos.y, 10, 0, 2*Math.PI);
-        this.ctx.fillStyle = "black";
-        this.ctx.fill()
-        this.ctx.textAlign="center"
-        this.ctx.fillText(this.label, this.pos.x, this.pos.y+20);
+    constructor(trigger, plug){
+        this.id = ConnectionTree.allNodes.length;
+        this.plug = plug;
+        ConnectionTree.allNodes.push(this);
+        this.trigger = trigger;
+        this._root = this;
+        this.parent = null;
+        this.children = [];
+    }
+
+    get root(){
+        if (this._root != this && this._root._root != this._root){
+            this._root = this._root.root;
+        }
+        return this._root;
+    }
+
+    get color(){
+        return sprite_info[this.root.trigger].color;
+    }
+
+    has_connection(){
+        return this._root != this || this.children.length > 0;
     }
 
     can_connect(other){
-        if (this.system == other.system){
-            console.log("can't connect system to itself.")
+        if (!other instanceof ConnectionTree){
             return false;
+        }
+        if (this.root.id == other.root.id){
+            //console.log("trying to connect system to itself!");
+            return false;
+        }
+        if (this.root.trigger!=null && other.root.trigger!=null){
+            //console.log("trying to connect two trigger systems!", this.root.trigger, other.root.trigger);   
+            return false;
+        };
+        return true;
+    }
+
+    try_make_parent_of(other){
+        if (other.parent === this){
+            return true;
         } 
-        if (plug_systems[this.system].trigger !== null && plug_systems[other.system].trigger !== null){
-            console.log("can't connect two trigering systems.")
-            console.dir(plug_systems);
-            return false;
+        if (other.parent != null){
+            if (!other.try_make_parent_of(other.parent)) return false;
+            other.propagate_root(this);
+        }
+        other.parent = this;
+        other._root = this.root;
+        this.children.push(other);
+        if (this.parent == other){
+            other.children.splice(other.children.indexOf(this), 1);
+            this.parent = null;
         }
         return true;
     }
 
     try_connect(other){
-        if (this.can_connect(other)){
-            let sys1, sys2, p;
-            [sys1, sys2] = this.system < other.system ? [this.system, other.system] : [other.system, this.system];
-            for (p of plug_systems[sys2].plugs){
-                p.system = sys1
-                plug_systems[sys1].plugs.push(p);
-            }
+        if (!this.can_connect(other)) return false;
+        let success;
+        if (this.root.trigger){
+            success = this.try_make_parent_of(other);
+        }else{
+            success = other.try_make_parent_of(this);
+        }
+        return success;
+    }
+
+    try_disconnect(other){
+        if (this.children.includes(other)){
+            this.children.splice(this.children.indexOf(other), 1);
+            other.parent = null;
+            other.propagate_root(other);
+            return true;
+        }else if (other.children.includes(this)){
+            other.children.splice(other.children.indexOf(this), 1);
+            this.parent = null;
+            this.propagate_root(this);
             return true;
         }
         return false;
+    }
+
+    propagate_root(root){
+        this._root = root;
+        for (let c of this.children){
+            c.propagate_root(root);
+        }
+    }
+
+    get_plugs (){
+        let plugs = [this.plug];
+        for (let cn of this.children){
+            plugs = plugs + cn.get_plugs();
+        }
+        return plugs;
+    }
+
+    get_child_plugs(){
+        let plugs = [];
+        for (let cn of this.children){
+            plugs = plugs + cn.get_plugs();
+        }
+        return plugs;
+    }
+}
+
+class Plug{
+    constructor(context, position, label, sprites){
+        this.sprites = sprites;
+        this.ctx = context;
+        this.pos = position;
+        this.label = label;
+    }
+
+    draw(sprite_i){
+        if (this.system.has_connection()){
+            this.ctx.fillStyle = this.system.color;
+        }
+        else{
+            this.ctx.fillStyle = "black";
+        }
+        this.ctx.fillRect(this.pos.x-4, this.pos.y-4, 8, 8);
+
+        this.ctx.drawImage(this.sprites,
+            0, sprite_i*32, 32,32,
+            this.pos.x-16, this.pos.y-16, 32, 32);
+    }
+
+    try_connect(other){
+        return this.system.try_connect(other.system);
+    }
+    try_disconnect(other){
+        return this.system.try_disconnect(other.system);
+    }
+}
+
+class TriggerPlug extends Plug{
+    static trigger = true;
+
+    constructor(context, position, label, sprites){
+        super(context, position, label, sprites);
+        this.active = 0;
+        this.system = new ConnectionTree(label, this);
+        this.color = sprite_info[label].color;
+    }
+
+    draw(){
+        this.ctx.fillStyle = this.color;
+        this.ctx.fillRect(this.pos.x-5, this.pos.y-15, 10, 10);
+        if (this.active <= 0){
+            this.ctx.fillStyle = "black";
+            this.ctx.globalAlpha = .5;
+            this.ctx.fillRect(this.pos.x-5, this.pos.y-15, 10, 10);
+            this.ctx.globalAlpha = 1;
+        }else{
+            --this.active;
+            let gradient = this.ctx.createRadialGradient(this.pos.x, this.pos.y-9, 0, this.pos.x, this.pos.y-9, 5);
+            gradient.addColorStop(0, 'white');
+            gradient.addColorStop(1, this.color);
+            this.ctx.fillStyle = gradient;
+            this.ctx.fillRect(this.pos.x-5, this.pos.y-15, 10, 10);
+        }
+        let sprite_i = sprite_info[this.label].sprite_i;
+        super.draw(sprite_i);
+    }
+
+    activate(){
+        this.active = this.active == 0 ? 10 : this.active < 2 ? 2 : this.active;
+    }
+}
+
+class CommandPlug extends Plug{
+    static trigger = false;
+
+    constructor(context, position, label, sprites){
+        super(context, position, label, sprites)
+        this.system = new ConnectionTree(null, this);
+    }
+
+    draw(){
+        let sprite_i = sprite_info[this.trigger ? this.label : null].sprite_i;
+        super.draw(sprite_i);
+        sprite_i = command_sprites[this.label];
+        this.ctx.drawImage(this.sprites,
+            8*(sprite_i%4), 7*32 + Math.trunc(sprite_i/4), 8, 8,
+            this.pos.x-4, this.pos.y+6, 8, 8
+        )
+    }
+}
+
+class DummyPlug {
+    constructor(context, position, sprites, trigger){
+        this.sprites = sprites;
+        this.ctx = context;
+        this.pos = position;
+        this.sprite_i = trigger ? 5 : 6;
+    }
+
+    draw(){
+        this.ctx.drawImage(this.sprites,
+            0, this.sprite_i*32, 32,32,
+            this.pos.x-16, this.pos.y-16, 32, 32);
     }
 }
 
@@ -74,20 +269,61 @@ class Wire{
         this.ctx.beginPath();
         this.ctx.moveTo(this.start_plug.pos.x, this.start_plug.pos.y);
         this.ctx.lineTo(this.end_pos.x, this.end_pos.y);
-        this.ctx.strokeStyle = "blue";
+        this.ctx.strokeStyle = this.start_plug.system.color;
         this.ctx.stroke();
     }
+
+    try_grab(ptr_pos){
+        let dist;
+        let vx = this.end_plug.pos.x - this.start_plug.pos.x;
+        let vy = this.end_plug.pos.y - this.start_plug.pos.y;
+        let ux1 = ptr_pos.x - this.start_plug.pos.x;
+        let uy1 = ptr_pos.y - this.start_plug.pos.y;
+        let len = Math.sqrt(vx**2+vy**2);
+
+        let par_dist = (vx*uy1 - vy*ux1)/len;
+        if (Math.abs(par_dist) > handling_radius) return false;
+        let ux2 = ptr_pos.x - this.end_plug.pos.x;
+        let uy2 = ptr_pos.y - this.end_plug.pos.y;
+        let dist_from_start = Math.sqrt(ux1**2+uy1**2);
+        let dist_from_end = Math.sqrt(ux2**2+uy2**2);
+        if (ux1*vx + uy1*vy <=0){
+            dist = dist_from_start;
+        }else{
+            if (ux2*vx + uy2*vy >=0){
+                dist = dist_from_end;
+            }else{
+                dist = par_dist;
+            }
+        }
+        if (dist > handling_radius) return false;
+        if (this.start_plug.try_disconnect(this.end_plug)){
+            if (dist_from_end > dist_from_start){
+                this.start_plug = this.end_plug;
+            }
+            this.end_plug = null;
+            this.end_pos = ptr_pos;
+            return true;
+        }
+        
+    }
+
 }
 
 class WiringManager{
-    constructor(canvas){
+    constructor(canvas, driver){
+        this.sprites = new Image();
+        this.sprites.src = "img/wiring-tiles.png";
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.offset = 50;
+        this.offset = 64;
         this.triggers;
         this.commands;
+        this.trigger_plugs = {};
         this.plugs = [];
+        this.fake_plugs = [];
         this.wires = [];
+        this.driver = driver;
 
         this.canvas.addEventListener("pointermove", (e)=>{
             this.handle_ptrmove(e.x, e.y);
@@ -123,30 +359,53 @@ class WiringManager{
     }
 
     set_triggers_and_commands(data){
+        ConnectionTree.clearStructure();
         this.triggers = data.triggers;
         this.commands = data.commands;
-        plug_systems = [];
         this.plugs = [];
-        const tilesize = 64
+        this.trigger_plugs = {};
+        const tilesize = 32;
         const cols = 4;
         const rows = Math.ceil(this.commands.length/cols)+1;
         this.canvas.width = this.offset + cols*tilesize;
         this.canvas.height = rows*tilesize;
-        for (let i = 0; i<this.triggers.length; ++i){
-            this.plugs.push(new Plug(this.ctx, {x:this.offset+(i+.5)*tilesize, y:tilesize/2}, this.triggers[i], true));
+        for (let [i,t] of trigger_options.entries()){
+            if (data.triggers.includes(t)){
+                let p = new TriggerPlug(this.ctx, {x:this.offset+(i+.5)*tilesize, y:tilesize/2}, t, this.sprites);
+                this.trigger_plugs[t] = p;
+                this.plugs.push(p);
+            }else{
+                this.trigger_plugs[t] = null;
+                this.fake_plugs.push(new DummyPlug(this.ctx, {x:this.offset+(i+.5)*tilesize, y:tilesize/2}, this.sprites, true));
+            }
         }
-        for (let i=0; i<this.commands.length; ++i){
-            this.plugs.push(new Plug(this.ctx, {x:this.offset+(i%cols + .5)*tilesize, y:tilesize*(Math.floor(i/cols)+1.5)}, this.commands[i]));
+        let i;
+        for (i=0; i<this.commands.length; ++i){
+            this.plugs.push(new CommandPlug(this.ctx, {x:this.offset+(i%cols + .5)*tilesize, y:tilesize*(Math.floor(i/cols)+1.5)}, this.commands[i], this.sprites));
+        }
+        let full_board = i + cols - i%cols;
+        for (; i<full_board; ++i){
+            this.fake_plugs.push(new DummyPlug(this.ctx, {x:this.offset+(i%cols + .5)*tilesize, y:tilesize*(Math.floor(i/cols)+1.5)}, this.sprites, false));  
         }
         this.wires = [];
     }
 
+    activate_control_light(event){
+        if (this.trigger_plugs[event]){
+            this.trigger_plugs[event].activate();
+        }
+    }
+
     draw(){
-        this.ctx.fillStyle = "white";
+        this.ctx.fillStyle = "#C2C2D1FF";
         this.ctx.fillRect(0,0,this.canvas.width, this.canvas.height);
         for (let p of this.plugs){
             p.draw();
         }
+        for (let p of this.fake_plugs){
+            p.draw();
+        }
+        this.driver.draw();
         for(let w of this.wires){
             w.draw();
         }
@@ -157,13 +416,13 @@ class WiringManager{
 
     get_trigger_commands(){
         let result = {};
-        for (let t of this.triggers){
+        for (let t of trigger_options){
             result[t] = [];
         }
 
         for (let p of this.plugs){
             if (!p.trigger){
-                let sys = plug_systems[p.system]
+                let sys = p.system.root;
                 let t = sys.trigger;
                 console.log(p.label, "is triggered by", t);
                 if (t){
@@ -194,9 +453,19 @@ class WiringManager{
         let ptr_pos = this.viewport_to_canvas(x, y);
         for (let p of this.plugs){
             let dist_sq = (ptr_pos.x-p.pos.x)**2 + (ptr_pos.y - p.pos.y)**2;
-            if (dist_sq <= 15**2){
+            if (dist_sq <= handling_radius**2){
                 this.active_wire = new Wire(this.ctx, p);
                 break;
+            }
+        }
+        if (!this.active_wire){
+            let i, w;
+            for ([i, w] of this.wires.entries()){
+                if (w.try_grab(ptr_pos)){
+                    this.active_wire = w;
+                    this.wires.splice(i, 1)
+                    break;
+                }
             }
         }
     }
@@ -206,7 +475,7 @@ class WiringManager{
             let ptr_pos = this.viewport_to_canvas(x, y);
             for (let p of this.plugs){
                 let dist_sq = (ptr_pos.x-p.pos.x)**2 + (ptr_pos.y - p.pos.y)**2;
-                if (dist_sq <= 15**2){
+                if (dist_sq <= handling_radius**2){
                     let connected = this.active_wire.try_connect(p);
                     if (connected) this.wires.push(this.active_wire);
                     break;

@@ -4,8 +4,9 @@ class GameController{
         this.worldCanvas = worldCanvas;
         this.wiresCanvas = wiresCanvas;
         this.levelController = new LevelController(worldCanvas, "img/env-tiles.png");
-        this.mech = new MechController(worldCanvas, "img/mech-sprites.png");
-        this.wireController = new WiringManager(wiresCanvas);
+        this.driver = new DriverChicken(this.levelController, this.wiresCanvas, "img/chicken-button.png");
+        this.wireController = new WiringManager(wiresCanvas, this.driver);
+        this.mech = new MechController(worldCanvas, "img/mech-sprites.png", this.wireController);
         
         this.levelActive = false;
         this.levelButtonPressed = false;
@@ -42,17 +43,15 @@ class GameController{
     }
 
     load_level(label){
-        let address = `javascript/${label}.js`;
+        let address = `levels/${label}.json`;
         
-        fetch("levels/sample.json")
+        fetch(address)
             .then(response => {
-                console.log("fetching")
                 if (!response.ok){
-                    console.error("level not found!");
+                    console.error("level not found!", address);
                 }else{
                     response.text().then(raw_level =>{
                         let level_data = JSON.parse(raw_level);
-                        console.log("level name:",level_data.name);
                         this.levelController.load_level(level_data.level, this.mech);
                         this.wireController.set_triggers_and_commands(level_data.wiring);
                         this.wireController.start();

@@ -1,7 +1,8 @@
 class MechController{
     
-    constructor(canvas, sprites){
+    constructor(canvas, sprites, wireman){
         this.side_pad = 5;
+        this.top_pad = 5;
         this.speed = 4;
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
@@ -15,11 +16,12 @@ class MechController{
         this.vy = 0;
         this.level=null;
         this.grounded=false;
+        this.walled=false;
         this.t = 0;
         this.pressed_before=false;
         this.input_mappings={
             release:[],
-            press:[],
+            push:[],
             hold:[],
             free:[]
         }
@@ -35,13 +37,12 @@ class MechController{
                 frames: [3,4]
             }
         }
+        this.wireman = wireman;
     }
     
 
     set_controls(trigger_commands){
         this.input_mappings = trigger_commands;
-        console.log("new controls");
-        console.dir(this.input_mappings);
     }
 
     draw(){
@@ -65,6 +66,7 @@ class MechController{
         this.y = r*32;
         this.vx = 0;
         this.vy = 0;
+        this.heading = 1;
         this.pressed_before = false;
     }
     
@@ -78,9 +80,7 @@ class MechController{
     }
     
     jump(){
-        //console.log("attempting jump.", this.grounded)
         if (this.grounded){
-            //console.log("seting vertical velocity.")
             this.vy=-11;
             this.grounded=false;
         }
@@ -98,18 +98,17 @@ class MechController{
                 this.jump();
                 break;
             default:
-                //console.log("unknown step label ", label);
+                console.log("unknown step label ", label);
         }
     }
     
     handle_input_event(event){
-        //console.log(event)
+        this.wireman.activate_control_light(event);
         if (! this.input_mappings[event]){
-            //console.log("unknown input event", event);
+            console.log("unknown input event", event);
         }else{
             let step;
             for (step of this.input_mappings[event]){
-                //console.log(step)
                 this.handle_step(step)
             }
         }
@@ -120,7 +119,7 @@ class MechController{
         this.vx = 0;
         if (pressed){
             if (!this.pressed_before){
-                this.handle_input_event("press");
+                this.handle_input_event("push");
             }
             this.handle_input_event("hold");
         }
@@ -148,51 +147,69 @@ class MechController{
         }
         let anim_frame = Math.trunc(this.t/anim.tpf)%anim.nframes;
         this.sprite_i = anim.frames[anim_frame]
-        //console.dir(anim);
-        //console.log(anim_frame, this.sprite_i);
     }
     
     move(){
+        this.grounded = false;
+        this.walled = false;
         this.vy++;
         let y = this.y + this.vy;
-        {
-            let c1 = Math.floor((this.x+this.side_pad+1)/32)
-            let c2 = Math.floor((this.x+32-this.side_pad-1)/32)
-            if (this.vy > 0){
-                let r = Math.floor((y+32)/32);
-                let s1 = this.level.solid_status(r, c1);
-                let s2 = this.level.solid_status(r, c2);
-                if (s1==1 || s2==1){
-                    //console.log(`standing on ground ${r}`);
-                    this.grounded=true;
-                    this.vy = 0;
-                    y = (r-1)*32;
-                }
-            }else if (this.vy < 0){
-                let r = Math.floor((y+5)/32);
-                let s1 = this.level.solid_status(r, c1);
-                let s2 = this.level.solid_status(r, c2);
-                if (s1==1 || s2==1){
-                    this.vy = 0;
-                    y = (r)*32 + 27;
-                }
+        let c1, c2, r1, r2;
+
+        c1 = Math.floor((this.x+this.side_pad+1)/32);
+        c2 = Math.floor((this.x+31-this.side_pad-1)/32);
+        r1 = Math.floor((y+this.top_pad)/32);
+        r2 = Math.floor((y+31)/32);
+
+        if (this.vy > 0){
+            let s1 = this.level.solid_status(r2, c1);
+            let s2 = this.level.solid_status(r2, c2);
+            if (s1==1 || s2==1){
+                this.grounded=true;
+                this.vy = 0;
+                y = (r2-1)*32;
+                r1 = r2 = r2-1;
+            }
+        }else if (this.vy < 0){
+            let s1 = this.level.solid_status(r1, c1);
+            let s2 = this.level.solid_status(r1, c2);
+            if (s1==1 || s2==1){
+                this.vy = 0;
+                y = (r1+1)*32 -this.top_pad;
+                r1 = r2 = r1+1;
             }
         }
+        
         let x = this.x + this.heading*this.vx;
         {
-            let r1 = Math.floor((y+5)/32)
-            let r2 = Math.floor((y+31)/32)
             if (this.vx > 0){
                 let c = Math.floor((x+16+this.heading*(16-this.side_pad))/32);
                 let s1 = this.level.solid_status(r1, c);
                 let s2 = this.level.solid_status(r2, c);
                 if (s1==1 || s2==1){
                     x = (c-this.heading)*32+this.heading*this.side_pad;
+                    this.walled = true
+                    c1 = c2 = c-this.heading;
                 }
             }
         }
+        if (!this.walled){
+            c1 = Math.floor((x+this.side_pad+1)/32);
+            c2 = Math.floor((x+32-this.side_pad-1)/32);
+        }
         this.y = y;
         this.x = x;
+
+        let lose = false, win = false;
+        let r, c;
+        for ([r, c] of [[r1, c1], [r1, c2], [r2, c1], [r2, c2]]){
+            let s = this.level.solid_status(r, c);
+            lose = lose || s == 2;
+            win = win || s == 3;
+        }
+        if (lose) this.level.lose();
+        else if (win) this.level.win();
     }
+
     
 }
