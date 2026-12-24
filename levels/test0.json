@@ -2,15 +2,10 @@
   "name": "test0",
   "wiring": {
     "triggers": [
-      "push",
-      "release",
-      "hold",
-      "free"
+      "push"
     ],
     "commands": [
-      "walk",
-      "jump",
-      "turn"
+      "walk"
     ]
   },
   "level": {
