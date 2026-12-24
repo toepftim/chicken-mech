@@ -4,3 +4,189 @@ src: url(https://humantooth.neocities.org/fonts/CHNOPixelCodePro-Regular.woff) f
 font-weight: normal;
 font-style: normal;
 } 
+
+:root{
+    --command-rows: 2;
+}
+
+#driver-board{
+    background-color: #C2C2D1;
+    overflow: clip;
+}
+
+canvas{
+    image-rendering: pixelated; 
+    image-rendering: crisp-edges; 
+    touch-action: none
+}
+
+#game{
+    top:0; bottom:0;
+    left:0; right:0;
+    position: absolute;
+    width:100vw;
+    height: 100dvh;
+}
+
+.centering{
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+#world-section{
+    background-color: gray; 
+}
+
+#world-section.unfocus{
+    transition: 500ms;
+    filter: grayscale(60%);
+}
+
+
+#world{
+    --ratio: 1;
+    max-height: 100dvh;
+    max-width: 100%;
+    max-width: 100vw;
+    width: 100%;
+
+}
+
+
+@media (orientation:landscape){
+    #world{
+        max-width: calc(100dvh*var(--ratio));
+    }
+
+    #world-section{
+        width: calc(100vw - 60dvh);
+        height:100dvh;
+        position:absolute;
+        right:0;
+    }
+
+    #driver-board{
+        width:60dvh;
+        height:100dvh;
+        position:absolute;
+        left:0;
+    }
+
+    #driver{
+        position:absolute;
+        bottom:0;
+        left:0;
+        width:40%;
+    }
+
+    #wiring{
+        width:100%
+    }
+}
+
+@media (orientation: portrait){
+    #world{
+        max-width: calc(85dvh*var(--ratio));
+    }
+
+    #driver{
+        position:absolute;
+        top:0;
+        left:0;
+        width:33%;
+    }
+
+    #wiring{
+        position:absolute;
+        top:0;
+        right:0;
+        width:66%
+    }
+
+    #world-section{
+        width:100vw;
+        height:85dvh;
+        position:absolute;
+        top:0;
+    }
+
+    #driver-board{
+        width:100%;
+        height:15dvh;
+        position:absolute;
+        bottom:0;
+        transition-property: height;
+        transition: 500ms;
+    }
+    
+    #driver-board.focus{
+        height: calc(var(--command-rows)*17vw);
+    }
+
+    #driver-board.half-focus{
+        height: 34vw;
+    }
+
+}
+/*
+@media (orientation: portrait) and (min-width:56dvh){
+    
+    #world-section{
+        width:56dvh;
+        height:84dvh;
+        position:absolute;
+        top:0;
+    }
+
+
+    #driver-board{
+        width:100%;
+        height:16dvh;
+        position:absolute;
+        bottom:0;
+        transition-property: height;
+        transition: 500ms;
+    }
+
+    
+    #driver-board.focus{
+        height: 47dvh;
+    }
+
+    #driver-board.half-focus{
+        height: 28dvh;
+    }
+
+    #world-section.unfocus{
+        transition: 500ms;
+        filter: grayscale(60%);
+    }
+
+}
+
+
+@media (max-width:56dvh){
+    #game{
+        width:100vw;
+        height: 180vw;
+    }
+    
+    #world-section{
+        width:100vw;
+        height:150vw;
+        position:absolute;
+        right:0;
+    }
+
+    #driver-board{
+        width:100%;
+        height:30vw;
+        position:absolute;
+        left:0;
+        bottom:0;
+    }
+
+}
+*/

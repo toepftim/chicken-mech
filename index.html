@@ -6,10 +6,19 @@
 <body>
 
 <div style="font-family: CHNOPixel;" hidden>Pixels</div>
-<canvas id="world" width="128" height="96" style="width:100%; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none">
-    chicken mech canvas not supported
-</canvas>
-<canvas id="wiring" style="width:100%; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none"></canvas>
+<div class="centering"><div>    
+    <div id="game">
+        <div id="world-section" class="centering">
+            <canvas id="world">
+                canvas not supported
+            </canvas>
+        </div>
+        <div id="driver-board">
+            <canvas id="driver" width="64" height="96">canvas not supported</canvas>
+            <canvas id="wiring">canvas not supported</canvas>
+        </div>
+</div></div>
+</div>
 <div id="message"></div>
 
 <!--
@@ -26,9 +35,12 @@
 <script>
     const world = document.getElementById("world");
     const wiring = document.getElementById("wiring");
+    const driver = document.getElementById("driver");
+    const driverBoard = document.getElementById("driver-board");
+    const worldContainer = document.getElementById("world-section");
     
-    let game = new GameController(world, wiring);
-    game.load_level("test1");
+    let game = new GameController(world, wiring, driver, driverBoard, worldContainer);
+    game.load_level("test0");
 
 </script>
     

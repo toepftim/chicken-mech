@@ -1,7 +1,8 @@
-const animated = {0: 20}
+const animated = {0: 20, 9:5}
 
 class LevelController{
-    constructor(canvas, tileset){
+    constructor(canvas, tileset, gameController){
+        this.game = gameController;
         this.tileset = new Image();
         this.tileset.src = tileset;
         this.canvas = canvas;
@@ -11,6 +12,7 @@ class LevelController{
         this.t = 0;
         this.needs_update = new Set();
         this.always_update = new Set();
+        this.won = false;
         //this.load_level(sample_level);
         this.setup_listeners();
     }
@@ -28,6 +30,7 @@ class LevelController{
                 e.preventDefault();
             }
         });
+        this.canvas.ontouch = (e)=>e.preventDefault();
         window.addEventListener("keydown", (e)=>{
             if (this.running && e.key == " "){
                 this.button_pressed = true;
@@ -45,23 +48,19 @@ class LevelController{
     }
 
     start(){
-        this.t = 0;
+        this.won = false;
+        for (const ent of this.entities){
+            ent.reset();
+        }
         this.full_redraw();
-        this.running = window.setInterval(()=>{this.tick()}, 30);
+        this.t = 0;
+        this.running = true;// window.setInterval(()=>{this.tick()}, 30);
     }
 
     stop(){
-        if (this.running) window.clearInterval(this.running);
-        this.running = null;
+        //if (this.running) window.clearInterval(this.running);
+        this.running = false;
         this.button_pressed = false;
-        for (let ent of this.entities){
-            ent.reset();
-        }    
-        this.full_redraw();
-        this.ctx.globalAlpha = 0.5;
-        this.ctx.fillStyle = "gray";
-        this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
-        this.ctx.globalAlpha = 1.0;
     }
 
     
@@ -69,6 +68,7 @@ class LevelController{
         this.data = level_obj;
         this.canvas.width = level_obj.cols*32;
         this.canvas.height = level_obj.rows*32;
+        this.canvas.style.setProperty("--ratio", level_obj.cols/level_obj.rows);
         this.always_update.clear();
         for (let r=0; r<this.data.rows; ++r){for (let c=0; c<this.data.cols; ++c){
             if (this.data.tiles[r][c] in animated) this.always_update.add([r, c]);
@@ -81,6 +81,7 @@ class LevelController{
         this.entities = [mech];
 
 
+        this.full_redraw();
         this.stop();
     }
 
@@ -138,11 +139,10 @@ class LevelController{
     }
 
     win(){
-        this.stop();
-        this.ctx.textAlign = "center";
-        this.ctx.fillStyle = "green";
-        this.ctx.font = "35px CHNOPixel";
-        this.ctx.fillText("YOU WIN", this.canvas.width/2, this.canvas.height/2);
+        if (!this.won){
+            this.won = true;
+            this.game.win_level();
+        }
     }
     
     lose(){

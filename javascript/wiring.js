@@ -31,6 +31,33 @@ const command_sprites = {
 
 const handling_radius = 5
 
+class OrientationKeeper{
+    static portrait_query;
+    static portrait_mode;
+    static canvas_height;
+
+    static {
+        this.portrait_query = window.matchMedia("(orientation: portrait)");
+        console.log("portrait? ", this.portrait_query.matches);
+        this.portrait_mode = this.portrait_query.matches;
+        this.portrait_query.addEventListener("change", ()=>{
+            console.log("detected orientation change. Portrait: ", this.portrait_query.matches);
+            this.portrait_mode = this.portrait_query.matches
+        });
+    }
+
+    static display_coords(pos){
+        if (this.portrait_mode) return [pos.x, pos.y];
+        else return [this.canvas_height-pos.y, pos.x];
+    }
+
+    static board_coords(x, y){
+        if (this.portrait_mode) return [x, y];
+        else return [y, this.canvas_height-x];
+    }
+
+}
+
 class ConnectionTree{
     static allNodes = [];
 
@@ -155,17 +182,19 @@ class Plug{
     }
 
     draw(sprite_i){
+        let x, y;
+        [x,y] = OrientationKeeper.display_coords(this.pos);
         if (this.system.has_connection()){
             this.ctx.fillStyle = this.system.color;
         }
         else{
             this.ctx.fillStyle = "black";
         }
-        this.ctx.fillRect(this.pos.x-4, this.pos.y-4, 8, 8);
+        this.ctx.fillRect(x-4, y-4, 8, 8);
 
         this.ctx.drawImage(this.sprites,
             0, sprite_i*32, 32,32,
-            this.pos.x-16, this.pos.y-16, 32, 32);
+            x-16, y-16, 32, 32);
     }
 
     try_connect(other){
@@ -186,20 +215,22 @@ class TriggerPlug extends Plug{
     }
 
     draw(){
+        let x, y;
+        [x,y] = OrientationKeeper.display_coords(this.pos);
         this.ctx.fillStyle = this.color;
-        this.ctx.fillRect(this.pos.x-5, this.pos.y-15, 10, 10);
+        this.ctx.fillRect(x-5, y-15, 10, 10);
         if (this.active <= 0){
             this.ctx.fillStyle = "black";
             this.ctx.globalAlpha = .5;
-            this.ctx.fillRect(this.pos.x-5, this.pos.y-15, 10, 10);
+            this.ctx.fillRect(x-5, y-15, 10, 10);
             this.ctx.globalAlpha = 1;
         }else{
             --this.active;
-            let gradient = this.ctx.createRadialGradient(this.pos.x, this.pos.y-9, 0, this.pos.x, this.pos.y-9, 5);
+            let gradient = this.ctx.createRadialGradient(x, y-9, 0, x, y-9, 5);
             gradient.addColorStop(0, 'white');
             gradient.addColorStop(1, this.color);
             this.ctx.fillStyle = gradient;
-            this.ctx.fillRect(this.pos.x-5, this.pos.y-15, 10, 10);
+            this.ctx.fillRect(x-5, y-15, 10, 10);
         }
         let sprite_i = sprite_info[this.label].sprite_i;
         super.draw(sprite_i);
@@ -219,12 +250,14 @@ class CommandPlug extends Plug{
     }
 
     draw(){
+        let x, y;
+        [x,y] = OrientationKeeper.display_coords(this.pos);
         let sprite_i = sprite_info[this.trigger ? this.label : null].sprite_i;
         super.draw(sprite_i);
         sprite_i = command_sprites[this.label];
         this.ctx.drawImage(this.sprites,
             8*(sprite_i%4), 7*32 + Math.trunc(sprite_i/4), 8, 8,
-            this.pos.x-4, this.pos.y+6, 8, 8
+            x-4, y+6, 8, 8
         )
     }
 }
@@ -238,9 +271,11 @@ class DummyPlug {
     }
 
     draw(){
+        let x, y;
+        [x,y] = OrientationKeeper.display_coords(this.pos);
         this.ctx.drawImage(this.sprites,
             0, this.sprite_i*32, 32,32,
-            this.pos.x-16, this.pos.y-16, 32, 32);
+            x-16, y-16, 32, 32);
     }
 }
 
@@ -265,10 +300,14 @@ class Wire{
     }
 
     draw(){
+        let x0, y0, x1, y1;
+        [x0,y0] = OrientationKeeper.display_coords(this.start_plug.pos);
+        [x1,y1] = OrientationKeeper.display_coords(this.end_pos);
         this.ctx.beginPath();
-        this.ctx.moveTo(this.start_plug.pos.x, this.start_plug.pos.y);
-        this.ctx.lineTo(this.end_pos.x, this.end_pos.y);
+        this.ctx.moveTo(x0, y0);
+        this.ctx.lineTo(x1, y1);
         this.ctx.strokeStyle = this.start_plug.system.color;
+        this.ctx.lineWidth = 2;
         this.ctx.stroke();
     }
 
@@ -301,21 +340,23 @@ class Wire{
                 this.start_plug = this.end_plug;
             }
             this.end_plug = null;
-            this.end_pos = ptr_pos;
+            this.end_pos = OrientationKeeper.display_coords(ptr_pos);
             return true;
         }
-        
     }
-
 }
 
 class WiringManager{
+    static tilesize = 34;
+    static cols = 4;
+    static rows = 5;
+
+
     constructor(canvas, driver){
         this.sprites = new Image();
         this.sprites.src = "img/wiring-tiles.png";
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.offset = 64;
         this.triggers;
         this.commands;
         this.trigger_plugs = {};
@@ -342,7 +383,22 @@ class WiringManager{
         });
 
         this.running = null;
+
+        this.setCanvasShape();
+        OrientationKeeper.portrait_query.addEventListener("change", ()=>{this.setCanvasShape()});
+        OrientationKeeper.canvas_height = WiringManager.rows*WiringManager.tilesize;
     }
+
+    setCanvasShape(){
+        if (OrientationKeeper.portrait_query.matches){
+            this.canvas.width = WiringManager.cols*WiringManager.tilesize;
+            this.canvas.height = WiringManager.rows*WiringManager.tilesize;
+        }else{
+            this.canvas.width = WiringManager.rows*WiringManager.tilesize;
+            this.canvas.height = WiringManager.cols*WiringManager.tilesize;
+        }
+    }
+
 
     start(){
         if (!this.running){
@@ -363,28 +419,28 @@ class WiringManager{
         this.commands = data.commands;
         this.plugs = [];
         this.trigger_plugs = {};
-        const tilesize = 32;
-        const cols = 4;
-        const rows = Math.ceil(this.commands.length/cols)+1;
-        this.canvas.width = this.offset + cols*tilesize;
-        this.canvas.height = rows*tilesize;
+        const cols = WiringManager.cols;
+        const rows = WiringManager.rows;
         for (let [i,t] of trigger_options.entries()){
             if (data.triggers.includes(t)){
-                let p = new TriggerPlug(this.ctx, {x:this.offset+(i+.5)*tilesize, y:tilesize/2}, t, this.sprites);
+                let p = new TriggerPlug(this.ctx, {x:(i+.5)*WiringManager.tilesize, y:WiringManager.tilesize/2}, t, this.sprites);
                 this.trigger_plugs[t] = p;
                 this.plugs.push(p);
             }else{
                 this.trigger_plugs[t] = null;
-                this.fake_plugs.push(new DummyPlug(this.ctx, {x:this.offset+(i+.5)*tilesize, y:tilesize/2}, this.sprites, true));
+                this.fake_plugs.push(new DummyPlug(this.ctx, {x:(i+.5)*WiringManager.tilesize, y:WiringManager.tilesize/2}, this.sprites, true));
             }
         }
         let i;
         for (i=0; i<this.commands.length; ++i){
-            this.plugs.push(new CommandPlug(this.ctx, {x:this.offset+(i%cols + .5)*tilesize, y:tilesize*(Math.floor(i/cols)+1.5)}, this.commands[i], this.sprites));
+            this.plugs.push(new CommandPlug(this.ctx, {x:(i%cols + .5)*WiringManager.tilesize, y:WiringManager.tilesize*(Math.floor(i/cols)+1.5)}, this.commands[i], this.sprites));
         }
-        let full_board = i + cols - i%cols;
+        const used_rows = Math.max(Math.ceil(i/cols), 2);
+        document.querySelector(":root").style.setProperty("--command-rows", used_rows);
+
+        const full_board = cols*rows;
         for (; i<full_board; ++i){
-            this.fake_plugs.push(new DummyPlug(this.ctx, {x:this.offset+(i%cols + .5)*tilesize, y:tilesize*(Math.floor(i/cols)+1.5)}, this.sprites, false));  
+            this.fake_plugs.push(new DummyPlug(this.ctx, {x:(i%cols + .5)*WiringManager.tilesize, y:WiringManager.tilesize*(Math.floor(i/cols)+1.5)}, this.sprites, false));  
         }
         this.wires = [];
     }
@@ -433,13 +489,18 @@ class WiringManager{
     }
 
     viewport_to_canvas(x, y){
-        let rect = this.canvas.getBoundingClientRect();
-        let scale = this.canvas.width / rect.width;
+        const rect = this.canvas.getBoundingClientRect();
+        const scale = this.canvas.width / rect.width;
+        let cx = scale*(x-rect.left);
+        let cy = scale*(y-rect.top);
+        [cx,cy] = OrientationKeeper.board_coords(cx, cy);
+
         return{
-            x: scale*(x-rect.left),
-            y: scale*(y-rect.top)
+            x: cx,
+            y: cy
         }
     }
+
 
     handle_ptrmove(x, y){
         if (this.active_wire){
@@ -449,7 +510,9 @@ class WiringManager{
     }
 
     handle_ptrdown(x, y){
+        console.log(x, y);
         let ptr_pos = this.viewport_to_canvas(x, y);
+        console.log(ptr_pos);
         for (let p of this.plugs){
             let dist_sq = (ptr_pos.x-p.pos.x)**2 + (ptr_pos.y - p.pos.y)**2;
             if (dist_sq <= handling_radius**2){

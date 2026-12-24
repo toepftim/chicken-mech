@@ -1,9 +1,10 @@
 class MechController{
+    static side_pad = 8;
+    static top_pad = 5;
+    static speed = 4;
+    static jumping_power = 13;
     
     constructor(canvas, sprites, wireman){
-        this.side_pad = 5;
-        this.top_pad = 5;
-        this.speed = 4;
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
         this.sprites = new Image();
@@ -38,6 +39,7 @@ class MechController{
             }
         }
         this.wireman = wireman;
+        this.won = false;
     }
     
 
@@ -68,6 +70,7 @@ class MechController{
         this.vy = 0;
         this.heading = 1;
         this.pressed_before = false;
+        this.won = false;
     }
     
     shedule_background_redraws(){
@@ -81,7 +84,7 @@ class MechController{
     
     jump(){
         if (this.grounded){
-            this.vy=-11;
+            this.vy=-MechController.jumping_power;
             this.grounded=false;
         }
     }
@@ -92,7 +95,7 @@ class MechController{
                 this.heading = -this.heading;
                 break;
             case "walk":
-                this.vx = this.speed;
+                this.vx = MechController.speed;
                 break;
             case "jump":
                 this.jump();
@@ -115,8 +118,9 @@ class MechController{
     }
     
     handle_input(){
-        let pressed = this.level.isPressed();
         this.vx = 0;
+        if (this.won) return;
+        let pressed = this.level.isPressed();
         if (pressed){
             if (!this.pressed_before){
                 this.handle_input_event("push");
@@ -156,9 +160,9 @@ class MechController{
         let y = this.y + this.vy;
         let c1, c2, r1, r2;
 
-        c1 = Math.floor((this.x+this.side_pad+1)/32);
-        c2 = Math.floor((this.x+31-this.side_pad-1)/32);
-        r1 = Math.floor((y+this.top_pad)/32);
+        c1 = Math.floor((this.x+MechController.side_pad+1)/32);
+        c2 = Math.floor((this.x+31-MechController.side_pad-1)/32);
+        r1 = Math.floor((y+MechController.top_pad)/32);
         r2 = Math.floor((y+31)/32);
 
         if (this.vy > 0){
@@ -175,7 +179,7 @@ class MechController{
             let s2 = this.level.solid_status(r1, c2);
             if (s1==1 || s2==1){
                 this.vy = 0;
-                y = (r1+1)*32 -this.top_pad;
+                y = (r1+1)*32 -MechController.top_pad;
                 r1 = r2 = r1+1;
             }
         }
@@ -183,19 +187,19 @@ class MechController{
         let x = this.x + this.heading*this.vx;
         {
             if (this.vx > 0){
-                let c = Math.floor((x+16+this.heading*(16-this.side_pad))/32);
+                let c = Math.floor((x+16+this.heading*(16-MechController.side_pad))/32);
                 let s1 = this.level.solid_status(r1, c);
                 let s2 = this.level.solid_status(r2, c);
                 if (s1==1 || s2==1){
-                    x = (c-this.heading)*32+this.heading*this.side_pad;
+                    x = (c-this.heading)*32+this.heading*MechController.side_pad;
                     this.walled = true
                     c1 = c2 = c-this.heading;
                 }
             }
         }
         if (!this.walled){
-            c1 = Math.floor((x+this.side_pad+1)/32);
-            c2 = Math.floor((x+32-this.side_pad-1)/32);
+            c1 = Math.floor((x+MechController.side_pad+1)/32);
+            c2 = Math.floor((x+32-MechController.side_pad-1)/32);
         }
         this.y = y;
         this.x = x;
@@ -211,5 +215,8 @@ class MechController{
         else if (win) this.level.win();
     }
 
+    win(){
+        this.won = true;
+    }
     
 }
