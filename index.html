@@ -6,7 +6,13 @@
 <body>
 
 <div style="font-family: CHNOPixel;" hidden>Pixels</div>
-<div class="centering"><div>    
+<div id="level-select">
+    <div id="chapter-select"></div>
+    <div class="centering">
+        <div id="chapter-levels"></div>
+    </div>
+</div>
+<div id="game-container" class="centering" style="display:none"><div>    
     <div id="game">
         <div id="world-section" class="centering">
             <canvas id="world">
@@ -32,15 +38,23 @@
 <script src="javascript/wiring.js"></script>
 <script src="javascript/driver_chicken.js"></script>
 <script src="javascript/game.js"></script>
+<script src="javascript/level_select.js"></script>
 <script>
+    const menu_div = document.getElementById("level-select");
+    const chapter_select = document.getElementById("chapter-select");
+    const level_buttons_container = document.getElementById("chapter-levels");
+    const game_div = document.getElementById("game-container");
     const world = document.getElementById("world");
     const wiring = document.getElementById("wiring");
     const driver = document.getElementById("driver");
     const driverBoard = document.getElementById("driver-board");
     const worldContainer = document.getElementById("world-section");
+    const tileset = new Image();
     
-    let game = new GameController(world, wiring, driver, driverBoard, worldContainer);
-    game.load_level("test0");
+    let game = new GameController(game_div, world, wiring, driver, driverBoard, worldContainer, tileset);
+    let level_selector = new LevelSelectMenu(game, menu_div, chapter_select, level_buttons_container, tileset);
+
+    //game.load_level("test0");
 
 </script>
     

@@ -3,45 +3,28 @@ const animated = {0: 20, 9:5}
 class LevelController{
     constructor(canvas, tileset, gameController){
         this.game = gameController;
-        this.tileset = new Image();
-        this.tileset.src = tileset;
+        this.tileset = tileset;
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
         this.entities = [];
-        this.button_pressed = false;
+        this._button_pressed = false;
         this.t = 0;
         this.needs_update = new Set();
         this.always_update = new Set();
         this.won = false;
-        //this.load_level(sample_level);
-        this.setup_listeners();
+        this.lost = false;
     }
 
-    setup_listeners(){
-        this.canvas.addEventListener("pointerdown", (e)=>{
-            if (this.running){
-                this.button_pressed = true;
-                e.preventDefault();
-            }
-        });
-        this.canvas.addEventListener("pointerup", (e)=>{
-            if (this.running){
-                this.button_pressed = false;
-                e.preventDefault();
-            }
-        });
-        this.canvas.ontouch = (e)=>e.preventDefault();
-        window.addEventListener("keydown", (e)=>{
-            if (this.running && e.key == " "){
-                this.button_pressed = true;
-            }
-        });
-        window.addEventListener("keyup", (e)=>{
-            if (this.running && e.key == " "){
-                this.button_pressed = false;
-            }
-        });
+    get button_pressed(){
+        return this._button_pressed;
     }
+
+    set button_pressed(value){
+        if (this.running){
+            this._button_pressed = value;
+        }
+    }
+
 
     isPressed(){
         return this.button_pressed;
@@ -49,6 +32,7 @@ class LevelController{
 
     start(){
         this.won = false;
+        this.lost = false;
         for (const ent of this.entities){
             ent.reset();
         }
@@ -146,11 +130,10 @@ class LevelController{
     }
     
     lose(){
-        this.stop();
-        this.ctx.textAlign = "center"
-        this.ctx.fillStyle = "red";
-        this.ctx.font = "35px CHNOPixel";
-        this.ctx.fillText("THE ROBOT BROKE", this.canvas.width/2, this.canvas.height/2);
-        
+        if (!this.lost){
+            this.lost = true;
+            this.stop();
+            this.game.lose_round();
+        }
     }
 }

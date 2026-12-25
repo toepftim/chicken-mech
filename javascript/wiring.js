@@ -365,23 +365,6 @@ class WiringManager{
         this.wires = [];
         this.driver = driver;
 
-        this.canvas.addEventListener("pointermove", (e)=>{
-            this.handle_ptrmove(e.x, e.y);
-            e.preventDefault();
-        });
-        this.canvas.addEventListener("pointerdrag", (e)=>{
-            this.handle_ptrmove(e.x, e.y);
-            e.preventDefault();
-        });
-        this.canvas.addEventListener("pointerdown", (e)=>{
-            this.handle_ptrdown(e.x, e.y);
-            e.preventDefault();
-        });
-        this.canvas.addEventListener("pointerup", (e)=>{
-            this.handle_ptrup(e.x, e.y);
-            e.preventDefault();
-        });
-
         this.running = null;
 
         this.setCanvasShape();
@@ -418,6 +401,7 @@ class WiringManager{
         this.triggers = data.triggers;
         this.commands = data.commands;
         this.plugs = [];
+        this.fake_plugs = [];
         this.trigger_plugs = {};
         const cols = WiringManager.cols;
         const rows = WiringManager.rows;

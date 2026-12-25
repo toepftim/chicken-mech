@@ -7,6 +7,7 @@ class DriverChicken{
         this.ctx = canvas.getContext('2d');
         this.t = 0;
         this.won = false;
+        this.lost = false;
     }
 
     win(){
@@ -14,6 +15,16 @@ class DriverChicken{
         this.won = true;
     }
 
+    lose(){
+        console.log("driver accepts defeat")
+        this.t = 0;
+        this.lost = true;
+    }
+
+    reset(){
+        this.won = false;
+        this.lost = false;
+    }
 
     draw(){
         let height = this.canvas.height > 128 ? 128 : this.canvas.height;
@@ -23,6 +34,10 @@ class DriverChicken{
         if (this.won){
             let anim_t = Math.trunc(this.t/10);
             sprite_i = anim_t < 11 ? 2+anim_t : 2+11 + anim_t%2;
+        }
+        else if (this.lost){
+            let anim_t = Math.trunc(this.t/15);
+            sprite_i = anim_t < 6 ? 2+11+2+anim_t : 2+11+2+6 + anim_t%3;
         }
         else{
             sprite_i = this.level.isPressed() ? 1 : 0;

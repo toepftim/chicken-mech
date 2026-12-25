@@ -54,6 +54,136 @@ canvas{
 
 }
 
+#level-select{
+    font-size: 5rem;
+    --bg: white;
+    --fg1: black;
+    --fg2: black;
+    --numbers: white;
+
+    background-color: var(--bg);
+    position: absolute;
+    top:0;
+    left: 0;
+    width: 100vw;
+    min-height: 100dvh;
+}
+
+#chapter-select{
+    background-color: inherit;
+    font-family: CHNOPixel;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+#selected-chapter{
+    color: var(--numbers);
+    background-color: var(--fg2);
+    border-style: solid;
+    border-width: .1em;
+    border-color: black;
+    width: 10em;
+    text-align: center;
+}
+
+#chapter-select > button{
+    background-color: var(--fg2);
+    /*background-color: inherit;*/
+    font-family: inherit;
+    font-size: inherit;
+    text-align: center;
+    padding: 0 .3em .3em .3em;
+    width: 1.8em;
+    position: relative;
+    border-style: solid;
+    border-width: .1em;
+}
+
+
+#chapter-levels{
+    --base: linear-gradient(green, brown);
+    --unlocked: linear-gradient(green, brown);
+    --won: linear-gradient(green, brown);
+    --locked: linear-gradient(green, brown);
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 13.6em;
+    overflow:clip;
+}
+
+#chapter-levels button{
+    color:var(--numbers);
+    border: none;
+    padding: 0;
+    padding-bottom: 1em;
+    margin: 0.2em;
+    margin-top: 1.7em;
+    background-image: var(--base);
+    background-size: cover;
+    font-size: 5rem;
+    font-family: CHNOPixel;
+    width: 1.6em;
+    height: 1.6em;
+    image-rendering: pixelated; 
+    image-rendering: crisp-edges; 
+    position: relative;
+}
+
+#chapter-levels button::before{
+    content: "";
+    display: block;
+    font-size: 5rem;
+    position: absolute;
+    top: -1.6em;
+    left: 0;
+    width: 1.6em;
+    height: 1.6em;
+    image-rendering: pixelated; 
+    image-rendering: crisp-edges; 
+    background-image: var(--locked);
+    background-size: cover;
+}
+
+
+#chapter-levels button.won::before{
+    background-image: var(--won);
+}
+
+#chapter-levels button.unlocked::before{
+    background-image: var(--unlocked);
+}
+
+#chapter-levels button.locked::before{
+    background-image: var(--locked);
+}
+
+#chapter-levels button.last-played::after{
+    content: "";
+    display: block;
+    font-size: 5rem;
+    position: absolute;
+    top: -1.6em;
+    left: -.1em;
+    width: 1.6em;
+    height: 1.6em;
+    image-rendering: pixelated; 
+    image-rendering: crisp-edges; 
+    background-image: url("../img/mech-idle.png");
+    background-size: cover;
+}
+
+
+#chapter-levels button:not(.locked):hover{
+    top: -.2em;
+}
+
+#chapter-levels button.locked{
+    filter:opacity(.7);
+}
+
 
 @media (orientation:landscape){
     #world{
