@@ -1,0 +1,31 @@
+{
+  "name": "minitest",
+  "wiring": {
+    "triggers": [
+      "push",
+      "release",
+      "hold",
+      "free"],
+    "commands": [
+      "walk",
+      "jump",
+      "turn"]
+  },
+  "level": {
+    "rows": 3,
+    "cols": 3,
+    "start": [  0,  0],
+    "tiles": [
+      [  1, 12,  1],
+      [  1, 11, 11],
+      [  1, 11,  9]],
+    "shapes": [
+      [  0,  3,  0],
+      [  0,  2,  2],
+      [  0,  2,  0]],
+    "solid": [
+      [  0,  0,  0],
+      [  0,  0,  0],
+      [  0,  0,  0]]
+  }
+}

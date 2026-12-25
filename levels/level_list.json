@@ -1,0 +1,17 @@
+[
+    {
+        "name":"Dirt test",
+        "tileset":"img/env-tiles.png",
+        "levels":[
+            "test0",
+            "test2",
+            "test1"
+        ],
+        "colors":{
+            "bg":"#4DA6FF",
+            "fg1":"#8FDE5D",
+            "fg2":"#BA6156",
+            "numbers":"white"
+        }
+    }
+]
