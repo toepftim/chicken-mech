@@ -129,15 +129,16 @@ class GameController{
         setTimeout(()=>{
             this.deactivate()
             this.menu.show();
-        }, 3000)
+        }, 3500)
     }
 
     lose_round(){
+        this.driver.lose();
         this.driverBoard.classList.add("half-focus");
+        this.worldCanvas.classList.add("unfocus");
         setTimeout(()=>{
             this.activate_board();
-            this.driver.lose();
-        }, 500);
+        }, 1500);
     }
 
     load_level(label, level_id){
@@ -167,6 +168,7 @@ class GameController{
         if (this.levelActive){
             this.levelController.tick();
         }
+        this.levelController.draw();
         this.wireController.draw();
         this.driver.draw();
     }

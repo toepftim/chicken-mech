@@ -9,6 +9,7 @@ class LevelController{
         this.entities = [];
         this._button_pressed = false;
         this.t = 0;
+        this.at = 0;
         this.needs_update = new Set();
         this.always_update = new Set();
         this.won = false;
@@ -75,7 +76,7 @@ class LevelController{
 
     draw_tile(r, c){
         let tile_i = this.data.tiles[r][c];
-        let shape_i = (this.data.shapes[r][c] + (tile_i in animated ? Math.trunc(this.t/animated[tile_i]) : 0)) % 4
+        let shape_i = (this.data.shapes[r][c] + (tile_i in animated ? Math.trunc(this.at/animated[tile_i]) : 0)) % 4
         this.ctx.drawImage(this.tileset,
             shape_i*32, tile_i*32, 32, 32,
             c*32, r*32, 32, 32);
@@ -100,15 +101,15 @@ class LevelController{
             this.draw_tile(r, c)
         }
         for (let ent of this.entities){
-            ent.draw();
+            ent.draw(this.at);
         }
+        ++this.at;
     }
 
     tick(){
         for (let ent of this.entities){
             ent.tick();
         }
-        this.draw();
         ++this.t;
     }
     

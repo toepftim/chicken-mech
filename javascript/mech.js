@@ -33,13 +33,29 @@ class MechController{
                 frames: [0,1]
             },
             walk:{
-                tpf: 5,
-                nframes: 2,
-                frames: [3,4]
+                tpf: 2,
+                nframes: 8,
+                frames: [2,3,4,5,6,7,8,9]
+            },
+            broken:{
+                tpf: 2,
+                nframes: 3,
+                frames: [10,11,12]
+            },
+            jump_up:{
+                tpf:2,
+                nframes:1,
+                frames: [13]
+            },
+            jump_down:{
+                tpf:2,
+                nframes:1,
+                frames: [14]
             }
         }
         this.wireman = wireman;
         this.won = false;
+        this.lost = false;
     }
     
 
@@ -47,8 +63,8 @@ class MechController{
         this.input_mappings = trigger_commands;
     }
 
-    draw(){
-        this.choose_sprite();
+    draw(anim_tick){
+        this.choose_sprite(anim_tick);
         this.ctx.drawImage(this.sprites,
             16-16*this.heading, this.sprite_i * 32,32,32,
             this.x, this.y, 32, 32);
@@ -71,6 +87,7 @@ class MechController{
         this.heading = 1;
         this.pressed_before = false;
         this.won = false;
+        this.lost = false;
     }
     
     shedule_background_redraws(){
@@ -119,7 +136,7 @@ class MechController{
     
     handle_input(){
         this.vx = 0;
-        if (this.won) return;
+        if (this.won || this.lost) return;
         let pressed = this.level.isPressed();
         if (pressed){
             if (!this.pressed_before){
@@ -142,15 +159,24 @@ class MechController{
         ++ this.t;
     }
     
-    choose_sprite(){
+    choose_sprite(anim_tick){
         let anim;
-        if (this.vx > 0){
-            anim = this.animations.walk
+        
+        if (this.lost){
+            anim = this.animations.broken;
+        }else if (!this.grounded){
+            if (this.vy < 0){
+                anim = this.animations.jump_up;
+            }else{
+                anim = this.animations.jump_down;
+            }
+        }else if (this.vx > 0){
+            anim = this.animations.walk;
         }else{
-            anim = this.animations.idle
+            anim = this.animations.idle;
         }
-        let anim_frame = Math.trunc(this.t/anim.tpf)%anim.nframes;
-        this.sprite_i = anim.frames[anim_frame]
+        let anim_frame = Math.trunc(anim_tick/anim.tpf)%anim.nframes;
+        this.sprite_i = anim.frames[anim_frame];
     }
     
     move(){
@@ -211,7 +237,10 @@ class MechController{
             lose = lose || s == 2;
             win = win || s == 3;
         }
-        if (lose) this.level.lose();
+        if (lose) {
+            this.lost = true;
+            this.level.lose();
+        } 
         else if (win) this.level.win();
     }
 
