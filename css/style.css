@@ -110,7 +110,7 @@ canvas{
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    width: 13.6em;
+    max-width: 13.6em;
     overflow:clip;
 }
 
